@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกการปฏิบัติกิจกรรมเพื่อสังคมและสาธารณประโยชน์ | โรงเรียนโพธิ์ทอง "จินดามณี"</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="school_logo.png">
+    
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #2b2b2b;
+            --text-muted: #6c757d;
+            --accent-color: #4a69bd;
+            --border-color: #e2e8f0;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px 20px 40px 20px;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; }
+
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .nav-bar a {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-bar a:hover { color: var(--accent-color); background-color: #f1f5f9; }
+        .nav-bar a.active { color: var(--accent-color); background-color: rgba(74, 105, 189, 0.1); font-weight: 600; }
+
+        .top-logo-container { text-align: center; margin-bottom: 15px; }
+        .top-logo { max-width: 80px; height: auto; display: block; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 35px; }
+        header h1 { font-size: 22px; font-weight: 600; color: #1e272e; margin-bottom: 6px; }
+        header p { font-size: 13px; color: var(--text-muted); }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .question-card {
+            background: #ffffff;
+            border: 1px dashed var(--accent-color);
+            border-radius: var(--radius);
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .question-card p { font-size: 15px; font-weight: 500; margin-bottom: 15px; color: #2d3748; }
+        .btn-group { display: flex; justify-content: center; gap: 12px; }
+        
+        .btn-choice { padding: 8px 24px; font-size: 14px; font-weight: 500; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        .btn-choice.yes { background-color: var(--accent-color); color: white; border: none; }
+        .btn-choice.yes:hover { background-color: #3b59a4; }
+        .btn-choice.no { background-color: #f1f5f9; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-choice.no:hover { background-color: #e2e8f0; }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--accent-color);
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+
+        label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: #4a5568; }
+
+        input[type="text"], input[type="date"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 14px;
+            color: var(--text-main);
+            background-color: #fafafa;
+        }
+
+        .time-inline-group { display: flex; align-items: center; gap: 8px; }
+        .time-inline-group span { font-size: 14px; color: #4a5568; white-space: nowrap; }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none; border-color: var(--accent-color); background-color: #fff; box-shadow: 0 0 0 3px rgba(74, 105, 189, 0.1);
+        }
+
+        input[type="file"] { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+        textarea { resize: vertical; min-height: 80px; }
+
+        .btn-submit {
+            display: block; width: 100%; padding: 14px; background-color: #10b981; color: white;
+            border: none; border-radius: var(--radius); font-size: 16px; font-weight: 500; cursor: pointer; margin-top: 30px;
+        }
+
+        .btn-submit:hover { background-color: #059669; }
+        .btn-submit:disabled { background-color: var(--text-muted); cursor: not-allowed; }
+        .loading { display: none; text-align: center; margin-top: 15px; font-size: 14px; color: var(--accent-color); font-weight: bold; }
+
+        @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } body { padding: 10px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html" class="active">📝 บันทึกกิจกรรม (นักเรียน)</a>
+        <a href="teacher.html">👨‍🏫 ตรวจสอบรายชื่อ (ครูที่ปรึกษา)</a>
+    </div>
+
+    <div class="top-logo-container">
+        <img src="school_logo.png" alt="ตราโรงเรียน" class="top-logo">
+    </div>
+
+    <header>
+        <h1>ระบบบันทึกการปฏิบัติกิจกรรมเพื่อสังคมและสาธารณประโยชน์</h1>
+        <h3>ภาคเรียนที่ 1 ปีการศึกษา 2569</h3>
+        <p>โรงเรียนโพธิ์ทอง "จินดามณี"</p>
+    </header>
+
+    <form id="activityForm">
+        
+        <div class="card">
+            <div class="card-title">ข้อมูลผู้เรียน</div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>คำนำหน้าชื่อ</label>
+                    <select name="prefix" required>
+                        <option value="">-- เลือก --</option>
+                        <option value="เด็กชาย">เด็กชาย</option>
+                        <option value="เด็กหญิง">เด็กหญิง</option>
+                        <option value="นาย">นาย</option>
+                        <option value="นางสาว">นางสาว</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ชื่อ</label>
+                    <input type="text" name="firstname" required>
+                </div>
+                <div class="form-group">
+                    <label>นามสกุล</label>
+                    <input type="text" name="lastname" required>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>ระดับชั้น</label>
+                    <select name="grade" required>
+                        <option value="">-- เลือกระดับชั้น --</option>
+                        <script>
+                            for(let i=1; i<=6; i++) document.write(`<option value="มัธยมศึกษาปีที่ 1/${i}">มัธยมศึกษาปีที่ 1/${i}</option>`);
+                            for(let i=1; i<=6; i++) document.write(`<option value="มัธยมศึกษาปีที่ 2/${i}">มัธยมศึกษาปีที่ 2/${i}</option>`);
+                            for(let i=1; i<=6; i++) document.write(`<option value="มัธยมศึกษาปีที่ 3/${i}">มัธยมศึกษาปีที่ 3/${i}</option>`);
+                            for(let i=1; i<=5; i++) document.write(`<option value="มัธยมศึกษาปีที่ 4/${i}">มัธยมศึกษาปีที่ 4/${i}</option>`);
+                            for(let i=1; i<=5; i++) document.write(`<option value="มัธยมศึกษาปีที่ 5/${i}">มัธยมศึกษาปีที่ 5/${i}</option>`);
+                            for(let i=1; i<=5; i++) document.write(`<option value="มัธยมศึกษาปีที่ 6/${i}">มัธยมศึกษาปีที่ 6/${i}</option>`);
+                        </script>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>เลขที่</label>
+                    <input type="number" name="number" min="1" required>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="card_act1">
+            <div class="card-title">กิจกรรมที่ 1</div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>ชื่อกิจกรรม</label>
+                    <input type="text" name="act1_name" required>
+                </div>
+                <div class="form-group">
+                    <label>วันที่ปฏิบัติ (เลือกเป็น พ.ศ.)</label>
+                    <input type="date" name="act1_date" required>
+                </div>
+                <div class="form-group">
+                    <label>จำนวนเวลาที่ปฏิบัติ</label>
+                    <div class="time-inline-group">
+                        <input type="number" name="act1_hours" min="0" placeholder="0" required> <span>ชม.</span>
+                        <input type="number" name="act1_minutes" min="0" max="59" placeholder="0" required> <span>นาที</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>สถานที่</label>
+                <input type="text" name="act1_location" required>
+            </div>
+            <div class="form-group">
+                <label>รายละเอียด</label>
+                <textarea name="act1_detail" required></textarea>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>📸 อัปโหลดรูปภาพ (ก่อนทำกิจกรรม)</label>
+                    <input type="file" name="act1_image_before" accept="image/*" required>
+                </div>
+                <div class="form-group">
+                    <label>📸 อัปโหลดรูปภาพ (หลังทำกิจกรรม)</label>
+                    <input type="file" name="act1_image_after" accept="image/*" required>
+                </div>
+            </div>
+        </div>
+
+        <div id="dynamicActivitiesContainer"></div>
+
+        <div class="card" id="summarySection" style="display: none;">
+            <div class="card-title">สรุปกิจกรรม</div>
+            <div class="form-group">
+                <label>ความสำเร็จที่นักเรียนคาดหวัง</label>
+                <textarea name="expected_success"></textarea>
+            </div>
+            <div class="form-group">
+                <label>ผลการปฏิบัติกิจกรรม</label>
+                <textarea name="result"></textarea>
+            </div>
+            <div class="form-group">
+                <label>สิ่งที่นักเรียนได้เรียนรู้จากกิจกรรม</label>
+                <textarea name="learning"></textarea>
+            </div>
+            <div class="form-group">
+                <label>กิจกรรมนี้ ชุมชนและสังคมได้รับประโยชน์อย่างไรบ้าง</label>
+                <textarea name="benefit"></textarea>
+            </div>
+            <div class="form-group">
+                <label>ปัญหาและอุปสรรค</label>
+                <textarea name="problem" placeholder="หากไม่มีให้ระบุว่า - ไม่มี -"></textarea>
+            </div>
+            <div class="form-group">
+                <label>แนวทางการแก้ไข</label>
+                <textarea name="solution" placeholder="หากไม่มีให้ระบุว่า - ไม่มี -"></textarea>
+            </div>
+            
+            <button type="submit" class="btn-submit" id="submitBtn">ส่งรายงานบันทึกกิจกรรม</button>
+            <div class="loading" id="loadingText">กำลังประมวลผลบีบอัดรูปภาพความละเอียดสูงและบันทึกข้อมูลเข้าระบบ กรุณารอสักครู่...</div>
+        </div>
+        
+    </form>
+</div>
+
+<script>
+    const container = document.getElementById('dynamicActivitiesContainer');
+    for (let i = 2; i <= 5; i++) {
+        container.innerHTML += `
+            <div class="question-card" id="question_block_${i}" style="display: ${i === 2 ? 'block' : 'none'};">
+                <p>คุณต้องการบันทึกข้อมูล "กิจกรรมที่ ${i}" ต่อหรือไม่?</p>
+                <div class="btn-group">
+                    <button type="button" class="btn-choice yes" onclick="handleChoice(${i}, true)">ใช่ (ทำกิจกรรมนี้)</button>
+                    <button type="button" class="btn-choice no" onclick="handleChoice(${i}, false)">ไม่ใช่ / ไม่มีแล้ว (ไปหน้าสรุป)</button>
+                </div>
+            </div>
+
+            <div class="card" id="card_act${i}" style="display: none;">
+                <div class="card-title">กิจกรรมที่ ${i}</div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label>ชื่อกิจกรรม</label>
+                        <input type="text" name="act${i}_name">
+                    </div>
+                    <div class="form-group">
+                        <label>วันที่ปฏิบัติ (เลือกเป็น พ.ศ.)</label>
+                        <input type="date" name="act${i}_date">
+                    </div>
+                    <div class="form-group">
+                        <label>จำนวนเวลาที่ปฏิบัติ</label>
+                        <div class="time-inline-group">
+                            <input type="number" name="act${i}_hours" min="0" placeholder="0"> <span>ชม.</span>
+                            <input type="number" name="act${i}_minutes" min="0" max="59" placeholder="0"> <span>นาที</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>สถานที่</label>
+                    <input type="text" name="act${i}_location">
+                </div>
+                <div class="form-group">
+                    <label>รายละเอียด</label>
+                    <textarea name="act${i}_detail"></textarea>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>📸 อัปโหลดรูปภาพ (ก่อนทำกิจกรรม)</label>
+                        <input type="file" name="act${i}_image_before" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label>📸 อัปโหลดรูปภาพ (หลังทำกิจกรรม)</label>
+                        <input type="file" name="act${i}_image_after" accept="image/*">
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function handleChoice(actNum, wantsNext) {
+        document.getElementById(`question_block_${actNum}`).style.display = 'none';
+        if (wantsNext) {
+            const actCard = document.getElementById(`card_act${actNum}`);
+            actCard.style.display = 'block';
+            toggleRequired(actNum, true);
+            if (actNum < 5) {
+                document.getElementById(`question_block_${actNum + 1}`).style.display = 'block';
+            } else {
+                showSummarySection();
+            }
+        } else {
+            showSummarySection();
+        }
+    }
+
+    function showSummarySection() {
+        const summary = document.getElementById('summarySection');
+        summary.style.display = 'block';
+        summary.querySelectorAll('textarea').forEach(txt => {
+            if(txt.name !== 'problem' && txt.name !== 'solution') txt.required = true;
+        });
+        summary.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function toggleRequired(actNum, status) {
+        const card = document.getElementById(`card_act${actNum}`);
+        card.querySelectorAll('input, textarea').forEach(input => {
+            input.required = status;
+        });
+    }
+
+    // ฟังก์ชันอัจฉริยะแบบใหม่: ย่อขนาดภาพให้ความกว้างและสูงไม่เกิน 1000px และบีบอัดไฟล์เหลือ 100-200 KB
+    const resizeAndCompressImage = (file) => new Promise((resolve) => {
+        if (!file) { resolve(null); return; }
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target.result;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+                
+                // ตั้งค่าจำกัดขนาดภาพไม่เกิน 1000px ตามสเกลสัดส่วนเดิม
+                const MAX_WIDTH = 1000; 
+                const MAX_HEIGHT = 1000;
+
+                if (width > height) {
+                    if (width > MAX_WIDTH) {
+                        height = Math.round((height * MAX_WIDTH) / width);
+                        width = MAX_WIDTH;
+                    }
+                } else {
+                    if (height > MAX_HEIGHT) {
+                        width = Math.round((width * MAX_HEIGHT) / height);
+                        height = MAX_HEIGHT;
+                    }
+                }
+                
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                // แปลเป็น JPEG และตั้งค่า Quality เหลือ 70% (0.70) เพื่อบีบให้ไฟล์เหลือ 100-200 KB
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.70); 
+                resolve({
+                    base64: dataUrl,
+                    type: 'image/jpeg',
+                    name: file.name.replace(/\.[^/.]+$/, "") + "_compressed.jpg"
+                });
+            };
+        };
+    });
+
+    document.getElementById('activityForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingText = document.getElementById('loadingText');
+        
+        submitBtn.disabled = true;
+        loadingText.style.display = 'block';
+
+        try {
+            const activities = [];
+            let totalHoursDecimalAll = 0;
+
+            for (let i = 1; i <= 5; i++) {
+                const card = document.getElementById(`card_act${i}`);
+                const isVisible = (card && card.style.display !== 'none') || i === 1;
+
+                if (isVisible) {
+                    const hrVal = parseInt(document.querySelector(`[name="act${i}_hours"]`).value) || 0;
+                    const mnVal = parseInt(document.querySelector(`[name="act${i}_minutes"]`).value) || 0;
+                    totalHoursDecimalAll += hrVal + (mnVal / 60);
+
+                    const rawDate = document.querySelector(`[name="act${i}_date"]`).value;
+                    let formattedDateThai = "-";
+                    if(rawDate) {
+                        const dateParts = rawDate.split("-");
+                        const bueYear = parseInt(dateParts[0]) + 543;
+                        formattedDateThai = `${dateParts[2]}/${dateParts[1]}/${bueYear}`;
+                    }
+
+                    const fileBefore = document.querySelector(`[name="act${i}_image_before"]`).files[0];
+                    const fileAfter = document.querySelector(`[name="act${i}_image_after"]`).files[0];
+                    const imgBeforeData = await resizeAndCompressImage(fileBefore);
+                    const imgAfterData = await resizeAndCompressImage(fileAfter);
+
+                    activities.push({
+                        name: document.querySelector(`[name="act${i}_name"]`).value,
+                        date: formattedDateThai,
+                        timeString: `${hrVal} ชม. ${mnVal} นาที`,
+                        location: document.querySelector(`[name="act${i}_location"]`).value,
+                        detail: document.querySelector(`[name="act${i}_detail"]`).value,
+                        imageBefore: imgBeforeData,
+                        imageAfter: imgAfterData
+                    });
+                } else {
+                    activities.push({ name: "", date: "", timeString: "", location: "", detail: "", imageBefore: null, imageAfter: null });
+                }
+            }
+
+            const payload = {
+                prefix: document.querySelector('[name="prefix"]').value,
+                firstname: document.querySelector('[name="firstname"]').value,
+                lastname: document.querySelector('[name="lastname"]').value,
+                grade: document.querySelector('[name="grade"]').value,
+                number: document.querySelector('[name="number"]').value,
+                totalHoursAll: totalHoursDecimalAll.toFixed(2),
+                activities: activities,
+                summary: {
+                    expected_success: document.querySelector('[name="expected_success"]').value,
+                    result: document.querySelector('[name="result"]').value,
+                    learning: document.querySelector('[name="learning"]').value,
+                    benefit: document.querySelector('[name="benefit"]').value,
+                    problem: document.querySelector('[name="problem"]').value,
+                    solution: document.querySelector('[name="solution"]').value
+                }
+            };
+
+            // ⚠️ อย่าลืมอัปเดต URL ของ Web App ล่าสุดตรงนี้ให้ตรงกับตัวที่ Deploy เวอร์ชั่นใหม่ในขั้นตอนที่แล้วครับ
+            const CURRENT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby4_O_5YuvaP-19wKhlPPVR13YVLmZU8BR-ekiF9ZXyZysBbJ6zkOzHOI_A2YDcvsVaIA/exec';
+
+            const response = await fetch(CURRENT_WEB_APP_URL, { method: 'POST', body: JSON.stringify(payload) });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                alert('บันทึกข้อมูลเรียบร้อยแล้ว');
+                window.location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาดจากระบบหลังบ้าน: ' + result.message);
+            }
+        } catch (error) {
+            console.error(error);
+            alert('เกิดข้อผิดพลาดในการส่งข้อมูล: ' + error.message);
+        } finally {
+            submitBtn.disabled = false;
+            loadingText.style.display = 'none';
+        }
+    });
+</script>
+</body>
+</html>

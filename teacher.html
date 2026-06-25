@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบตรวจสอบกิจกรรมเพื่อสังคมและสาธารณประโยชน์ (สำหรับครูที่ปรึกษา) | โรงเรียนโพธิ์ทอง "จินดามณี"</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="school_logo.png">
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #2b2b2b;
+            --text-muted: #6c757d;
+            --accent-color: #4a69bd;
+            --border-color: #e2e8f0;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; padding: 20px 20px 40px 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        .nav-bar {
+            display: flex; justify-content: center; gap: 15px; margin-bottom: 25px;
+            background: var(--card-bg); padding: 10px; border-radius: var(--radius); border: 1px solid var(--border-color);
+        }
+        .nav-bar a { font-size: 14px; color: var(--text-muted); text-decoration: none; padding: 8px 16px; border-radius: 6px; transition: all 0.2s ease; }
+        .nav-bar a:hover { color: var(--accent-color); background-color: #f1f5f9; }
+        .nav-bar a.active { color: var(--accent-color); background-color: rgba(74, 105, 189, 0.1); font-weight: 600; }
+
+        .top-logo-container { text-align: center; padding: 10px 0; }
+        .top-logo { max-width: 80px; height: auto; }
+
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { font-size: 22px; font-weight: 600; color: #1e272e; }
+        header p { font-size: 14px; color: var(--text-muted); }
+
+        .filter-box {
+            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius);
+            padding: 20px; margin-bottom: 25px; display: flex; gap: 15px; align-items: flex-end;
+        }
+        .form-group { flex: 1; }
+        label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: #4a5568; }
+        select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius); font-size: 14px; background-color: #fafafa; }
+
+        .btn-search { padding: 10px 25px; background-color: var(--accent-color); color: white; border: none; border-radius: var(--radius); font-size: 14px; font-weight: 500; cursor: pointer; height: 43px; }
+        .btn-search:hover { background-color: #3b59a4; }
+
+        .table-container { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); }
+        th { background-color: #f1f5f9; color: #475569; font-weight: 600; }
+        tr:hover { background-color: #f8fafc; }
+        .btn-view { padding: 5px 12px; background-color: #f1f5f9; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .btn-view:hover { background-color: var(--accent-color); color: white; border-color: var(--accent-color); }
+        .status-empty { text-align: center; padding: 40px; color: var(--text-muted); }
+
+        /* สไตล์ของ Pagination */
+        .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 25px; flex-wrap: wrap; }
+        .page-btn { padding: 6px 14px; border: 1px solid var(--border-color); background-color: white; border-radius: 4px; cursor: pointer; font-size: 13px; color: var(--text-main); transition: all 0.2s; }
+        .page-btn:hover { background-color: #f1f5f9; border-color: var(--accent-color); color: var(--accent-color); }
+        .page-btn.active { background-color: var(--accent-color); color: white; border-color: var(--accent-color); font-weight: 600; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+        .modal-content { background: white; padding: 30px; border-radius: var(--radius); max-width: 700px; width: 100%; max-height: 85vh; overflow-y: auto; position: relative; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: var(--text-muted); }
+        .modal h2 { font-size: 18px; margin-bottom: 15px; color: var(--accent-color); border-bottom: 1px solid var(--border-color); padding-bottom: 5px; }
+        .act-block { background: #f8f9fa; padding: 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; }
+        .img-flex-links { display: flex; gap: 15px; margin-top: 5px; }
+        .img-link { color: var(--accent-color); text-decoration: none; font-weight: 500; cursor: pointer; }
+        .img-link:hover { text-decoration: underline; }
+
+        @media (max-width: 600px) { .filter-box { flex-direction: column; align-items: stretch; } body { padding: 10px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html">📝 บันทึกกิจกรรม (นักเรียน)</a>
+        <a href="teacher.html" class="active">👨‍🏫 ตรวจสอบรายชื่อ (ครูที่ปรึกษา)</a>
+    </div>
+
+    <div class="top-logo-container">
+        <img src="school_logo.png" alt="ตราโรงเรียน" class="top-logo">
+    </div>
+
+    <header>
+        <h1>ระบบตรวจสอบการปฏิบัติกิจกรรมเพื่อสังคมและสาธารณประโยชน์</h1>
+        <h3>ภาคเรียนที่ 1 ปีการศึกษา 2569</h3>
+        <p>สำหรับครูที่ปรึกษา โรงเรียนโพธิ์ทอง "จินดามณี"</p>
+    </header>
+
+    <div class="filter-box">
+        <div class="form-group">
+            <label>เลือกตรวจสอบระดับชั้น</label>
+            <select id="gradeFilter">
+                <option value="">-- เลือกระดับชั้น --</option>
+                <script>
+                    for(let i=1; i<=6; i++) document.write(`<option value="มัธยมศึกษาปีที่ 1/${i}">มัธยมศึกษาปีที่ 1/${i}</option>`);
+                    for(let i=1; i<=6; i++) document.write(`<option value="มัธยมศึกษาปีที่ 2/${i}">มัธยมศึกษาปีที่ 2/${i}</option>`);
+                    for(let i=1; i<=6; i++) document.write(`<option value="มัธยมศึกษาปีที่ 3/${i}">มัธยมศึกษาปีที่ 3/${i}</option>`);
+                    for(let i=1; i<=5; i++) document.write(`<option value="มัธยมศึกษาปีที่ 4/${i}">มัธยมศึกษาปีที่ 4/${i}</option>`);
+                    for(let i=1; i<=5; i++) document.write(`<option value="มัธยมศึกษาปีที่ 5/${i}">มัธยมศึกษาปีที่ 5/${i}</option>`);
+                    for(let i=1; i<=5; i++) document.write(`<option value="มัธยมศึกษาปีที่ 6/${i}">มัธยมศึกษาปีที่ 6/${i}</option>`);
+                </script>
+            </select>
+        </div>
+        <button class="btn-search" onclick="fetchStudentData()">ค้นหารายชื่อ</button>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 80px;">เลขที่</th>
+                    <th>ชื่อ - นามสกุล</th>
+                    <th style="width: 140px; text-align: center;">จำนวนกิจกรรมรวม</th>
+                    <th style="width: 140px; text-align: center;">ชั่วโมงรวมทั้งหมด</th>
+                    <th style="width: 120px; text-align: center;">รายละเอียด</th>
+                </tr>
+            </thead>
+            <tbody id="studentTableBody">
+                <tr>
+                    <td colspan="5" class="status-empty">โปรดเลือกระดับชั้นด้านบนแล้วกดปุ่มค้นหา</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination" id="paginationContainer"></div>
+</div>
+
+<div class="modal" id="detailsModal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal()">×</span>
+        <div id="modalDataContent"></div>
+    </div>
+</div>
+
+<div class="modal" id="imageModal" onclick="closeImageModal()" style="background: rgba(0,0,0,0.6); z-index: 1100;">
+    <div class="modal-content" style="max-width: 500px; padding: 20px; text-align: center; position: relative;" onclick="event.stopPropagation()">
+        <span class="close-modal" onclick="closeImageModal()">×</span>
+        <h3 id="imageModalTitle" style="margin-bottom: 15px; font-size: 15px; color: var(--accent-color); font-weight: 600;">รูปภาพกิจกรรม</h3>
+        <img id="imgModalContent" src="" alt="กำลังโหลดรูปภาพกิจกรรม..." referrerpolicy="no-referrer" style="width: 100%; max-height: 60vh; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-color);">
+    </div>
+</div>
+
+<script>
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby4_O_5YuvaP-19wKhlPPVR13YVLmZU8BR-ekiF9ZXyZysBbJ6zkOzHOI_A2YDcvsVaIA/exec';
+    let filteredStudentsData = []; // เก็บข้อมูลนักเรียนที่รวมแถวซ้ำแล้วแบบสมบูรณ์
+    let currentPage = 1;
+    const rowsPerPage = 50;
+
+    async function fetchStudentData() {
+        const grade = document.getElementById('gradeFilter').value;
+        if (!grade) { alert('กรุณาเลือกระดับชั้นก่อนค้นหา'); return; }
+
+        const tbody = document.getElementById('studentTableBody');
+        const paginator = document.getElementById('paginationContainer');
+        tbody.innerHTML = `<tr><td colspan="5" class="status-empty">กำลังดึงข้อมูลระบบ กรุณารอสักครู่...</td></tr>`;
+        paginator.innerHTML = '';
+
+        try {
+            const response = await fetch(`${WEB_APP_URL}?action=getStudents&grade=${encodeURIComponent(grade)}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP status ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                // เรียกฟังก์ชันจัดกลุ่ม กรองรายชื่อที่ซ้ำ และรวมชั่วโมง
+                filteredStudentsData = processAndAggregateData(result.data);
+                currentPage = 1;
+                renderTablePage(currentPage);
+            } else {
+                tbody.innerHTML = `<tr><td colspan="5" class="status-empty" style="color:red;">เกิดข้อผิดพลาดจากระบบหลังบ้าน: ${result.message}</td></tr>`;
+            }
+        } catch (error) {
+            console.error("Fetch Error Details:", error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="status-empty" style="color:red;">
+                        ไม่สามารถเชื่อมต่อระบบหลังบ้านได้<br>
+                        <span style="font-size:12px; color:#ef4444;">สาเหตุ: ${error.message}</span><br>
+                        <small style="color:var(--text-muted); font-size:11px;">โปรดตรวจสอบแผง Console (F12) หรือสิทธิ์ของ Web App</small>
+                    </td>
+                </tr>`;
+        }
+    }
+
+    // ฟังก์ชันจัดกลุ่มคัดกรองข้อมูลซ้ำตาม ชื่อ-นามสกุล-ระดับชั้น และคำนวณรวมชั่วโมงกิจกรรม
+    function processAndAggregateData(data) {
+        let grouped = {};
+
+        data.forEach(student => {
+            const fname = (student.firstname || '').trim();
+            const lname = (student.lastname || '').trim();
+            const grade = (student.grade || '').trim();
+            // ใช้ Grade + ชื่อ + นามสกุล เป็นตัวเช็คความซ้ำ
+            const key = `${grade}_${fname}_${lname}`;
+
+            // แปลงสกัดชั่วโมงจาก Text ให้เป็นตัวเลข Float เพื่อบวกคำนวณได้อย่างแม่นยำ
+            const hoursStr = String(student.totalHoursText || '0');
+            const hoursNum = parseFloat(hoursStr.replace(/[^\d.]/g, '')) || 0;
+            const actCountNum = parseInt(student.actCount) || 0;
+
+            if (!grouped[key]) {
+                grouped[key] = {
+                    ...student,
+                    firstname: fname,
+                    lastname: lname,
+                    grade: grade,
+                    actCount: actCountNum,
+                    totalHours: hoursNum,
+                    allRawData: [student.rawData] // เก็บลิสต์แถวข้อมูลดิบทั้งหมดเพื่อเอาไปแกะดูใน Popup
+                };
+            } else {
+                // หากซ้ำ ให้ทำการรวมกิจกรรม และบวกสะสมจำนวนชั่วโมงเพิ่มเข้าไป
+                grouped[key].actCount += actCountNum;
+                grouped[key].totalHours += hoursNum;
+                grouped[key].allRawData.push(student.rawData);
+                
+                // ให้คงเลขที่ขั้นต่ำสุด หรือปรับตามความเหมาะสม
+                if (parseInt(student.number) && (!parseInt(grouped[key].number) || parseInt(student.number) < parseInt(grouped[key].number))) {
+                    grouped[key].number = student.number;
+                }
+            }
+        });
+
+        // แปลง Object กลับเป็น Array
+        let outputList = Object.values(grouped);
+
+        // จัดเรียงลำดับตารางตามเลขที่นักเรียน (น้อยไปมาก)
+        outputList.sort((a, b) => {
+            const numA = parseInt(a.number) || 999;
+            const numB = parseInt(b.number) || 999;
+            return numA - numB;
+        });
+
+        return outputList;
+    }
+
+    // ฟังก์ชันสั่ง Render หน้าตารางย่อยรอบละ 50 คน
+    function renderTablePage(page) {
+        const tbody = document.getElementById('studentTableBody');
+        if (filteredStudentsData.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="status-empty">ไม่พบข้อมูลการส่งบันทึกกิจกรรมของชั้นเรียนนี้</td></tr>`;
+            document.getElementById('paginationContainer').innerHTML = '';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        
+        // คำนวณช่วงข้อมูล Index ใน Array หลัก
+        const startIndex = (page - 1) * rowsPerPage;
+        const endIndex = Math.min(startIndex + rowsPerPage, filteredStudentsData.length);
+        const pageItems = filteredStudentsData.slice(startIndex, endIndex);
+
+        pageItems.forEach((student, index) => {
+            // สั่ง Render แถวข้อมูลในตาราง
+            tbody.innerHTML += `
+                <tr>
+                    <td>${student.number || '-'}</td>
+                    <td>${student.prefix}${student.firstname} ${student.lastname}</td>
+                    <td style="text-align: center;">${student.actCount} กิจกรรม</td>
+                    <td style="text-align: center; font-weight:600; color:#1e272e;">${student.totalHours.toFixed(2)} ชม.</td>
+                    <td style="text-align: center;">
+                        <button class="btn-view" onclick="openDetails(${startIndex + index})">ดูข้อมูล</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        // เรียกแถบสร้างปุ่ม Pagination ด้านล่าง
+        renderPaginationControls();
+    }
+
+    // ฟังก์ชันสร้างแถบปุ่มเลือกหน้า
+    function renderPaginationControls() {
+        const container = document.getElementById('paginationContainer');
+        container.innerHTML = '';
+
+        const totalPages = Math.ceil(filteredStudentsData.length / rowsPerPage);
+        if (totalPages <= 1) return; // ถ้ามีไม่ถึง 50 รายการ ไม่แสดงแถบเลือกหน้า
+
+        for (let i = 1; i <= totalPages; i++) {
+            const btn = document.createElement('button');
+            btn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
+            btn.innerText = i;
+            btn.onclick = () => {
+                currentPage = i;
+                renderTablePage(currentPage);
+                // เลื่อนหน้าจอกลับขึ้นไปด้านบนตารางเพื่อความสะดวกในการอ่าน
+                window.scrollTo({ top: document.querySelector('.table-container').offsetTop - 20, behavior: 'smooth' });
+            };
+            container.appendChild(btn);
+        }
+    }
+
+    function formatThaiDate(dateStr) {
+        if (!dateStr) return '-';
+        let cleanStr = String(dateStr).split('T')[0].trim();
+        
+        if (/^\d{4}-\d{2}-\d{2}$/.test(cleanStr)) {
+            const parts = cleanStr.split('-');
+            const year = parseInt(parts[0]);
+            const month = parts[1];
+            const day = parts[2];
+            const yearBE = year < 2500 ? year + 543 : year;
+            return `${day}/${month}/${yearBE}`;
+        }
+        
+        if (cleanStr.includes('/')) {
+            const parts = cleanStr.split('/');
+            if (parts.length === 3) {
+                let year = parseInt(parts[2]);
+                if (year < 2500) year += 543;
+                const day = parts[0].padStart(2, '0');
+                const month = parts[1].padStart(2, '0');
+                return `${day}/${month}/${year}`;
+            }
+        }
+        
+        try {
+            const d = new Date(dateStr);
+            if (!isNaN(d.getTime())) {
+                const day = String(d.getDate()).padStart(2, '0');
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const yearBE = d.getFullYear() + 543;
+                return `${day}/${month}/${yearBE}`;
+            }
+        } catch(e) {}
+
+        return dateStr;
+    }
+
+    function getDirectDriveUrl(url) {
+        if (!url) return '';
+        if (url.startsWith('data:') || url.includes('lh3.googleusercontent.com')) {
+            return url;
+        }
+        let fileId = '';
+        const matchD = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+        if (matchD && matchD[1]) {
+            fileId = matchD[1];
+        } else {
+            const matchId = url.match(/[?&]id=([a-zA-Z0-9-_]+)/);
+            if (matchId && matchId[1]) {
+                fileId = matchId[1];
+            }
+        }
+        if (fileId) {
+            return `https://lh3.googleusercontent.com/d/${fileId}`;
+        }
+        return url;
+    }
+
+    function openImageModal(url, title) {
+        const directUrl = getDirectDriveUrl(url);
+        document.getElementById('imgModalContent').src = directUrl;
+        document.getElementById('imageModalTitle').innerText = title;
+        document.getElementById('imageModal').style.display = 'flex';
+    }
+
+    function closeImageModal() {
+        document.getElementById('imageModal').style.display = 'none';
+        document.getElementById('imgModalContent').src = '';
+    }
+
+    function openDetails(globalIndex) {
+        const student = filteredStudentsData[globalIndex];
+        if (!student) return;
+
+        const modal = document.getElementById('detailsModal');
+        const content = document.getElementById('modalDataContent');
+
+        let html = `
+            <h2 style="font-size:20px; margin-bottom:5px;">ข้อมูลของ ${student.prefix}${student.firstname} ${student.lastname}</h2>
+            <p style="color:var(--text-muted); margin-bottom:20px;">ระดับชั้น: ${student.grade} | เลขที่: ${student.number || '-'} | รวมชั่วโมงปฏิบัติงานทั้งหมด: <span style="color:var(--accent-color); font-weight:600;">${student.totalHours.toFixed(2)} ชั่วโมง</span></p>
+            
+            <h2>รายละเอียดกิจกรรมที่ปฏิบัติ</h2>
+        `;
+
+        const indices = [
+            { name: 6, date: 7, time: 8, loc: 9, det: 10, imgBf: 11, imgAf: 12 },
+            { name: 13, date: 14, time: 15, loc: 16, det: 17, imgBf: 18, imgAf: 19 },
+            { name: 20, date: 21, time: 22, loc: 23, det: 24, imgBf: 25, imgAf: 26 },
+            { name: 27, date: 28, time: 29, loc: 30, det: 31, imgBf: 32, imgAf: 33 },
+            { name: 34, date: 35, time: 36, loc: 37, det: 38, imgBf: 39, imgAf: 40 }
+        ];
+
+        let actGlobalIndex = 1;
+        
+        // วนลูปดึงกิจกรรมจากทุกฟอร์มส่งข้อมูลดิบที่ถูกเก็บสะสมไว้
+        student.allRawData.forEach((raw, subIdx) => {
+            let submissionTime = raw[0] ? new Date(raw[0]).toLocaleString('th-TH') : 'ไม่ระบุเวลา';
+            html += `<div style="margin-top:15px; margin-bottom:8px; font-weight:600; color:#4a5568; font-size:12px; border-left: 3px solid var(--accent-color); padding-left: 8px; background:#f1f5f9; padding:4px 8px;">ข้อมูลชุดที่ส่งเมื่อ: ${submissionTime}</div>`;
+
+            indices.forEach((idx) => {
+                if (raw[idx.name] && raw[idx.name] !== "") {
+                    let actDate = formatThaiDate(raw[idx.date]);
+
+                    html += `
+                        <div class="act-block">
+                            <strong>กิจกรรมที่ ${actGlobalIndex}: ${raw[idx.name]}</strong><br>
+                            <span style="color:#4b5563;">วันที่: ${actDate} | เวลาที่ใช้: ${raw[idx.time]} ชม. | สถานที่: ${raw[idx.loc]}</span><br>
+                            <p style="margin-top:5px; background:white; padding:8px; border-radius:4px; border:1px solid #eee;">${raw[idx.det]}</p>
+                            <div class="img-flex-links">
+                                ${raw[idx.imgBf] ? `<a href="javascript:void(0)" onclick="openImageModal('${raw[idx.imgBf]}', 'รูปก่อนทำกิจกรรม (กิจกรรมที่ ${actGlobalIndex})')" class="img-link">📸 รูปก่อนทำกิจกรรม</a>` : ''}
+                                ${raw[idx.imgAf] ? `<a href="javascript:void(0)" onclick="openImageModal('${raw[idx.imgAf]}', 'รูปหลังทำกิจกรรม (กิจกรรมที่ ${actGlobalIndex})')" class="img-link">📸 รูปหลังทำกิจกรรม</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    actGlobalIndex++;
+                }
+            });
+        });
+
+        // นำเข้าข้อมูลการประเมินตนเองล่าสุด (อิงจากชุดข้อมูลท้ายสุด)
+        let latestRaw = student.allRawData[student.allRawData.length - 1];
+        html += `
+            <h2 style="margin-top:20px;">ส่วนสรุปประเมินตนเอง (อัปเดตล่าสุด)</h2>
+            <div style="font-size:13px; line-height:1.7;">
+                <p><strong>ความสำเร็จที่คาดหวัง:</strong> ${latestRaw[41] || '-'}</p>
+                <p><strong>ผลการปฏิบัติกิจกรรม:</strong> ${latestRaw[42] || '-'}</p>
+                <p><strong>สิ่งที่เรียนรู้จากกิจกรรม:</strong> ${latestRaw[43] || '-'}</p>
+                <p><strong>ประโยชน์ที่ชุมชนได้รับ:</strong> ${latestRaw[44] || '-'}</p>
+                <p><strong>ปัญหาและอุปสรรค:</strong> ${latestRaw[45] || '-'}</p>
+                <p><strong>แนวทางการแก้ไข:</strong> ${latestRaw[46] || '-'}</p>
+            </div>
+        `;
+
+        content.innerHTML = html;
+        modal.style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('detailsModal').style.display = 'none'; }
+</script>
+</body>
+</html>
