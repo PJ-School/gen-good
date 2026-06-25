@@ -117,7 +117,7 @@
                     <th style="width: 80px;">เลขที่</th>
                     <th>ชื่อ - นามสกุล</th>
                     <th style="width: 140px; text-align: center;">จำนวนกิจกรรมรวม</th>
-                    <th style="width: 140px; text-align: center;">ชั่วโมงรวมทั้งหมด</th>
+                    <th style="width: 180px; text-align: center;">ชั่วโมงรวมทั้งหมด</th>
                     <th style="width: 120px; text-align: center;">รายละเอียด</th>
                 </tr>
             </thead>
@@ -149,7 +149,7 @@
 
 <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby4_O_5YuvaP-19wKhlPPVR13YVLmZU8BR-ekiF9ZXyZysBbJ6zkOzHOI_A2YDcvsVaIA/exec';
-    let filteredStudentsData = []; // เก็บข้อมูลนักเรียนที่รวมแถวซ้ำแล้วแบบสมบูรณ์
+    let filteredStudentsData = []; 
     let currentPage = 1;
     const rowsPerPage = 50;
 
@@ -172,7 +172,6 @@
             const result = await response.json();
 
             if (result.status === 'success') {
-                // เรียกฟังก์ชันจัดกลุ่ม กรองรายชื่อที่ซ้ำ และรวมชั่วโมง
                 filteredStudentsData = processAndAggregateData(result.data);
                 currentPage = 1;
                 renderTablePage(currentPage);
@@ -192,7 +191,6 @@
         }
     }
 
-    // ฟังก์ชันจัดกลุ่มคัดกรองข้อมูลซ้ำตาม ชื่อ-นามสกุล-ระดับชั้น และคำนวณรวมชั่วโมงกิจกรรม
     function processAndAggregateData(data) {
         let grouped = {};
 
@@ -200,10 +198,8 @@
             const fname = (student.firstname || '').trim();
             const lname = (student.lastname || '').trim();
             const grade = (student.grade || '').trim();
-            // ใช้ Grade + ชื่อ + นามสกุล เป็นตัวเช็คความซ้ำ
             const key = `${grade}_${fname}_${lname}`;
 
-            // แปลงสกัดชั่วโมงจาก Text ให้เป็นตัวเลข Float เพื่อบวกคำนวณได้อย่างแม่นยำ
             const hoursStr = String(student.totalHoursText || '0');
             const hoursNum = parseFloat(hoursStr.replace(/[^\d.]/g, '')) || 0;
             const actCountNum = parseInt(student.actCount) || 0;
@@ -216,25 +212,21 @@
                     grade: grade,
                     actCount: actCountNum,
                     totalHours: hoursNum,
-                    allRawData: [student.rawData] // เก็บลิสต์แถวข้อมูลดิบทั้งหมดเพื่อเอาไปแกะดูใน Popup
+                    allRawData: [student.rawData]
                 };
             } else {
-                // หากซ้ำ ให้ทำการรวมกิจกรรม และบวกสะสมจำนวนชั่วโมงเพิ่มเข้าไป
                 grouped[key].actCount += actCountNum;
                 grouped[key].totalHours += hoursNum;
                 grouped[key].allRawData.push(student.rawData);
                 
-                // ให้คงเลขที่ขั้นต่ำสุด หรือปรับตามความเหมาะสม
                 if (parseInt(student.number) && (!parseInt(grouped[key].number) || parseInt(student.number) < parseInt(grouped[key].number))) {
                     grouped[key].number = student.number;
                 }
             }
         });
 
-        // แปลง Object กลับเป็น Array
         let outputList = Object.values(grouped);
 
-        // จัดเรียงลำดับตารางตามเลขที่นักเรียน (น้อยไปมาก)
         outputList.sort((a, b) => {
             const numA = parseInt(a.number) || 999;
             const numB = parseInt(b.number) || 999;
@@ -244,7 +236,6 @@
         return outputList;
     }
 
-    // ฟังก์ชันสั่ง Render หน้าตารางย่อยรอบละ 50 คน
     function renderTablePage(page) {
         const tbody = document.getElementById('studentTableBody');
         if (filteredStudentsData.length === 0) {
@@ -255,19 +246,26 @@
 
         tbody.innerHTML = '';
         
-        // คำนวณช่วงข้อมูล Index ใน Array หลัก
         const startIndex = (page - 1) * rowsPerPage;
         const endIndex = Math.min(startIndex + rowsPerPage, filteredStudentsData.length);
         const pageItems = filteredStudentsData.slice(startIndex, endIndex);
 
         pageItems.forEach((student, index) => {
-            // สั่ง Render แถวข้อมูลในตาราง
+            // คำนวณแปลงเศษทศนิยมของชั่วโมง ให้เป็น ชั่วโมง และ นาที สำหรับแสดงผลบนตารางหลัก
+            let tableHours = Math.floor(student.totalHours);
+            let tableMinutes = Math.round((student.totalHours - tableHours) * 60);
+            
+            if (tableMinutes === 60) {
+                tableHours += 1;
+                tableMinutes = 0;
+            }
+
             tbody.innerHTML += `
                 <tr>
                     <td>${student.number || '-'}</td>
                     <td>${student.prefix}${student.firstname} ${student.lastname}</td>
                     <td style="text-align: center;">${student.actCount} กิจกรรม</td>
-                    <td style="text-align: center; font-weight:600; color:#1e272e;">${student.totalHours.toFixed(2)} ชม.</td>
+                    <td style="text-align: center; font-weight:600; color:#1e272e;">${tableHours} ชั่วโมง ${tableMinutes} นาที</td>
                     <td style="text-align: center;">
                         <button class="btn-view" onclick="openDetails(${startIndex + index})">ดูข้อมูล</button>
                     </td>
@@ -275,17 +273,15 @@
             `;
         });
 
-        // เรียกแถบสร้างปุ่ม Pagination ด้านล่าง
         renderPaginationControls();
     }
 
-    // ฟังก์ชันสร้างแถบปุ่มเลือกหน้า
     function renderPaginationControls() {
         const container = document.getElementById('paginationContainer');
         container.innerHTML = '';
 
         const totalPages = Math.ceil(filteredStudentsData.length / rowsPerPage);
-        if (totalPages <= 1) return; // ถ้ามีไม่ถึง 50 รายการ ไม่แสดงแถบเลือกหน้า
+        if (totalPages <= 1) return;
 
         for (let i = 1; i <= totalPages; i++) {
             const btn = document.createElement('button');
@@ -294,7 +290,6 @@
             btn.onclick = () => {
                 currentPage = i;
                 renderTablePage(currentPage);
-                // เลื่อนหน้าจอกลับขึ้นไปด้านบนตารางเพื่อความสะดวกในการอ่าน
                 window.scrollTo({ top: document.querySelector('.table-container').offsetTop - 20, behavior: 'smooth' });
             };
             container.appendChild(btn);
@@ -378,9 +373,17 @@
         const modal = document.getElementById('detailsModal');
         const content = document.getElementById('modalDataContent');
 
+        let displayHours = Math.floor(student.totalHours);
+        let displayMinutes = Math.round((student.totalHours - displayHours) * 60);
+        
+        if (displayMinutes === 60) {
+            displayHours += 1;
+            displayMinutes = 0;
+        }
+
         let html = `
             <h2 style="font-size:20px; margin-bottom:5px;">ข้อมูลของ ${student.prefix}${student.firstname} ${student.lastname}</h2>
-            <p style="color:var(--text-muted); margin-bottom:20px;">ระดับชั้น: ${student.grade} | เลขที่: ${student.number || '-'} | รวมชั่วโมงปฏิบัติงานทั้งหมด: <span style="color:var(--accent-color); font-weight:600;">${student.totalHours.toFixed(2)} ชั่วโมง</span></p>
+            <p style="color:var(--text-muted); margin-bottom:20px;">ระดับชั้น: ${student.grade} | เลขที่: ${student.number || '-'} | รวมชั่วโมงปฏิบัติงานทั้งหมด: <span style="color:var(--accent-color); font-weight:600;">${displayHours} ชั่วโมง ${displayMinutes} นาที</span></p>
             
             <h2>รายละเอียดกิจกรรมที่ปฏิบัติ</h2>
         `;
@@ -395,7 +398,6 @@
 
         let actGlobalIndex = 1;
         
-        // วนลูปดึงกิจกรรมจากทุกฟอร์มส่งข้อมูลดิบที่ถูกเก็บสะสมไว้
         student.allRawData.forEach((raw, subIdx) => {
             let submissionTime = raw[0] ? new Date(raw[0]).toLocaleString('th-TH') : 'ไม่ระบุเวลา';
             html += `<div style="margin-top:15px; margin-bottom:8px; font-weight:600; color:#4a5568; font-size:12px; border-left: 3px solid var(--accent-color); padding-left: 8px; background:#f1f5f9; padding:4px 8px;">ข้อมูลชุดที่ส่งเมื่อ: ${submissionTime}</div>`;
@@ -420,7 +422,6 @@
             });
         });
 
-        // นำเข้าข้อมูลการประเมินตนเองล่าสุด (อิงจากชุดข้อมูลท้ายสุด)
         let latestRaw = student.allRawData[student.allRawData.length - 1];
         html += `
             <h2 style="margin-top:20px;">ส่วนสรุปประเมินตนเอง (อัปเดตล่าสุด)</h2>
