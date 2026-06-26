@@ -200,7 +200,6 @@
             const grade = (student.grade || '').trim();
             const key = `${grade}_${fname}_${lname}`;
 
-            // 🛠️ แก้ไขจุดนี้: แกะข้อความ "X ชม. Y นาที" ออกมาคำนวณเป็นเลขทศนิยมชั่วโมงอย่างถูกต้อง
             const hoursStr = String(student.totalHoursText || '0');
             const hrMatch = hoursStr.match(/(\d+)\s*ชม\./);
             const minMatch = hoursStr.match(/(\d+)\s*นาที/);
@@ -257,7 +256,6 @@
         const pageItems = filteredStudentsData.slice(startIndex, endIndex);
 
         pageItems.forEach((student, index) => {
-            // คำนวณแปลงเศษทศนิยมของชั่วโมง ให้เป็น ชั่วโมง และ นาที สำหรับแสดงผลบนตารางหลัก
             let tableHours = Math.floor(student.totalHours);
             let tableMinutes = Math.round((student.totalHours - tableHours) * 60);
             
@@ -304,7 +302,7 @@
 
     function formatThaiDate(dateStr) {
         if (!dateStr) return '-';
-        return String(dateStr).trim(); // 🛠️ เนื่องจากใช้ getDisplayValues หลังบ้าน ค่าที่ได้จะเป็น Text รูปแบบ DD/MM/BBBB อยู่แล้ว ส่งกลับได้เลยไม่เพี้ยน
+        return String(dateStr).trim();
     }
 
     function getDirectDriveUrl(url) {
@@ -323,7 +321,8 @@
             }
         }
         if (fileId) {
-            return `https://docs.google.com/uc?export=view&id=${fileId}`;
+            // แก้ไขเป็นรูปแบบพรีวิว Thumbnail เพื่อป้องกันปัญหาระบบความปลอดภัยใหม่บล็อกรูปภาพแสดงผล
+            return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
         }
         return url;
     }
@@ -373,7 +372,6 @@
         let actGlobalIndex = 1;
         
         student.allRawData.forEach((raw, subIdx) => {
-            // 🛠️ ปรับค่า Timestamp สรุปส่งงานให้อ่านค่าจาก String บนหน้าชีตตรงๆ ไม่ต้องแปลงผ่าน new Date() เพื่อเลี่ยงปัญหา Timezone เพี้ยน
             let submissionTime = raw[0] || 'ไม่ระบุเวลา';
             html += `<div style="margin-top:15px; margin-bottom:8px; font-weight:600; color:#4a5568; font-size:12px; border-left: 3px solid var(--accent-color); padding-left: 8px; background:#f1f5f9; padding:4px 8px;">ข้อมูลชุดที่ส่งเมื่อ: ${submissionTime}</div>`;
 
