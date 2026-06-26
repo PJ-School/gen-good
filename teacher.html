@@ -148,7 +148,7 @@
 </div>
 
 <script>
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby4_O_5YuvaP-19wKhlPPVR13YVLmZU8BR-ekiF9ZXyZysBbJ6zkOzHOI_A2YDcvsVaIA/exec';
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwIYXbC8gblVLttT5PbSAQanRElmkDsOO0XsTwdyZgtG0cDa8fFxWOftX19GLYY_PnWaQ/exec';
     let filteredStudentsData = []; 
     let currentPage = 1;
     const rowsPerPage = 50;
@@ -200,8 +200,14 @@
             const grade = (student.grade || '').trim();
             const key = `${grade}_${fname}_${lname}`;
 
+            // 🛠️ แก้ไขจุดนี้: แกะข้อความ "X ชม. Y นาที" ออกมาคำนวณเป็นเลขทศนิยมชั่วโมงอย่างถูกต้อง
             const hoursStr = String(student.totalHoursText || '0');
-            const hoursNum = parseFloat(hoursStr.replace(/[^\d.]/g, '')) || 0;
+            const hrMatch = hoursStr.match(/(\d+)\s*ชม\./);
+            const minMatch = hoursStr.match(/(\d+)\s*นาที/);
+            const hrs = hrMatch ? parseInt(hrMatch[1], 10) : 0;
+            const mins = minMatch ? parseInt(minMatch[1], 10) : 0;
+            const hoursNum = hrs + (mins / 60);
+
             const actCountNum = parseInt(student.actCount) || 0;
 
             if (!grouped[key]) {
@@ -298,39 +304,7 @@
 
     function formatThaiDate(dateStr) {
         if (!dateStr) return '-';
-        let cleanStr = String(dateStr).split('T')[0].trim();
-        
-        if (/^\d{4}-\d{2}-\d{2}$/.test(cleanStr)) {
-            const parts = cleanStr.split('-');
-            const year = parseInt(parts[0]);
-            const month = parts[1];
-            const day = parts[2];
-            const yearBE = year < 2500 ? year + 543 : year;
-            return `${day}/${month}/${yearBE}`;
-        }
-        
-        if (cleanStr.includes('/')) {
-            const parts = cleanStr.split('/');
-            if (parts.length === 3) {
-                let year = parseInt(parts[2]);
-                if (year < 2500) year += 543;
-                const day = parts[0].padStart(2, '0');
-                const month = parts[1].padStart(2, '0');
-                return `${day}/${month}/${year}`;
-            }
-        }
-        
-        try {
-            const d = new Date(dateStr);
-            if (!isNaN(d.getTime())) {
-                const day = String(d.getDate()).padStart(2, '0');
-                const month = String(d.getMonth() + 1).padStart(2, '0');
-                const yearBE = d.getFullYear() + 543;
-                return `${day}/${month}/${yearBE}`;
-            }
-        } catch(e) {}
-
-        return dateStr;
+        return String(dateStr).trim(); // 🛠️ เนื่องจากใช้ getDisplayValues หลังบ้าน ค่าที่ได้จะเป็น Text รูปแบบ DD/MM/BBBB อยู่แล้ว ส่งกลับได้เลยไม่เพี้ยน
     }
 
     function getDirectDriveUrl(url) {
@@ -349,7 +323,7 @@
             }
         }
         if (fileId) {
-            return `https://lh3.googleusercontent.com/d/${fileId}`;
+            return `https://docs.google.com/uc?export=view&id=${fileId}`;
         }
         return url;
     }
@@ -399,7 +373,8 @@
         let actGlobalIndex = 1;
         
         student.allRawData.forEach((raw, subIdx) => {
-            let submissionTime = raw[0] ? new Date(raw[0]).toLocaleString('th-TH') : 'ไม่ระบุเวลา';
+            // 🛠️ ปรับค่า Timestamp สรุปส่งงานให้อ่านค่าจาก String บนหน้าชีตตรงๆ ไม่ต้องแปลงผ่าน new Date() เพื่อเลี่ยงปัญหา Timezone เพี้ยน
+            let submissionTime = raw[0] || 'ไม่ระบุเวลา';
             html += `<div style="margin-top:15px; margin-bottom:8px; font-weight:600; color:#4a5568; font-size:12px; border-left: 3px solid var(--accent-color); padding-left: 8px; background:#f1f5f9; padding:4px 8px;">ข้อมูลชุดที่ส่งเมื่อ: ${submissionTime}</div>`;
 
             indices.forEach((idx) => {
@@ -409,7 +384,7 @@
                     html += `
                         <div class="act-block">
                             <strong>กิจกรรมที่ ${actGlobalIndex}: ${raw[idx.name]}</strong><br>
-                            <span style="color:#4b5563;">วันที่: ${actDate} | เวลาที่ใช้: ${raw[idx.time]} ชม. | สถานที่: ${raw[idx.loc]}</span><br>
+                            <span style="color:#4b5563;">วันที่: ${actDate} | เวลาที่ใช้: ${raw[idx.time]} | สถานที่: ${raw[idx.loc]}</span><br>
                             <p style="margin-top:5px; background:white; padding:8px; border-radius:4px; border:1px solid #eee;">${raw[idx.det]}</p>
                             <div class="img-flex-links">
                                 ${raw[idx.imgBf] ? `<a href="javascript:void(0)" onclick="openImageModal('${raw[idx.imgBf]}', 'รูปก่อนทำกิจกรรม (กิจกรรมที่ ${actGlobalIndex})')" class="img-link">📸 รูปก่อนทำกิจกรรม</a>` : ''}
