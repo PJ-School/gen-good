@@ -118,7 +118,7 @@
             outline: none; border-color: var(--accent-color); background-color: #fff; box-shadow: 0 0 0 3px rgba(74, 105, 189, 0.1);
         }
 
-        input[type="file"] { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+        input[type="file"] { font-size: 13px; color: var(--text-muted); margin-top: 5px; width:100%;}
         textarea { resize: vertical; min-height: 80px; }
 
         .btn-submit {
@@ -129,8 +129,9 @@
         .btn-submit:hover { background-color: #059669; }
         .btn-submit:disabled { background-color: var(--text-muted); cursor: not-allowed; }
         .loading { display: none; text-align: center; margin-top: 15px; font-size: 14px; color: var(--accent-color); font-weight: bold; }
+        .status-box{display:none;margin-top:15px;padding:12px 15px;border-radius:8px;font-size:14px;white-space:pre-wrap}.status-box.info{display:block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}.status-box.success{display:block;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}.status-box.error{display:block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}.upload-note{font-size:12px;color:#6c757d;margin-top:4px}
 
-        @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } body { padding: 10px; } }
+        @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } body { padding: 10px; } .card{padding:20px}.nav-bar{gap:4px}.nav-bar a{padding:8px 7px;font-size:12px}}
     </style>
 </head>
 <body>
@@ -159,11 +160,10 @@
                 <div class="form-group">
                     <label>คำนำหน้าชื่อ</label>
                     <select name="prefix" required>
-                        <option value="">-- เลือก --</option>
-                        <option value="เด็กชาย">เด็กชาย</option>
-                        <option value="เด็กหญิง">เด็กหญิง</option>
-                        <option value="นาย">นาย</option>
-                        <option value="นางสาว">นางสาว</option>
+                        <option>เด็กชาย</option>
+                        <option>เด็กหญิง</option>
+                        <option>นาย</option>
+                        <option>นางสาว</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -205,7 +205,7 @@
                     <input type="text" name="act1_name" required>
                 </div>
                 <div class="form-group">
-                    <label>วันที่ปฏิบัติ (เลือกเป็น พ.ศ.)</label>
+                    <label>วันที่ปฏิบัติ</label>
                     <input type="date" name="act1_date" required>
                 </div>
                 <div class="form-group">
@@ -227,15 +227,14 @@
             <div class="grid-2">
                 <div class="form-group">
                     <label>📸 อัปโหลดรูปภาพ (ก่อนทำกิจกรรม)</label>
-                    <input type="file" name="act1_image_before" accept="image/*" required>
+                    <input type="file" name="act1_image_before" accept="image/*,.heic,.heif" required><div class="upload-note">รองรับ JPG, PNG และรูปจาก iPhone (HEIC/HEIF)</div>
                 </div>
                 <div class="form-group">
                     <label>📸 อัปโหลดรูปภาพ (หลังทำกิจกรรม)</label>
-                    <input type="file" name="act1_image_after" accept="image/*" required>
+                    <input type="file" name="act1_image_after" accept="image/*,.heic,.heif" required><div class="upload-note">ระบบจะย่อและบีบอัดรูปให้อัตโนมัติ</div>
                 </div>
             </div>
         </div>
-
         <div id="dynamicActivitiesContainer"></div>
 
         <div class="card" id="summarySection" style="display: none;">
@@ -267,58 +266,135 @@
             
             <button type="submit" class="btn-submit" id="submitBtn">ส่งรายงานบันทึกกิจกรรม</button>
             <div class="loading" id="loadingText">กำลังประมวลผลบีบอัดรูปภาพความละเอียดสูงและบันทึกข้อมูลเข้าระบบ กรุณารอสักครู่...</div>
-        </div>
-        
+            <div id="statusBox" class="status-box" role="alert"></div>
+        </div>        
     </form>
 </div>
 
 <script>
-    const container = document.getElementById('dynamicActivitiesContainer');
+    const WEB_APP_URL =
+        'https://script.google.com/macros/s/AKfycbwIYXbC8gblVLttT5PbSAQanRElmkDsOO0XsTwdyZgtG0cDa8fFxWOftX19GLYY_PnWaQ/exec';
+
+    const MAX_IMAGE_DIM = 1280;
+    const MAX_IMAGE_BYTES = 280 * 1024;
+    const FETCH_TIMEOUT = 45000;
+    const container = document.getElementById(
+        'dynamicActivitiesContainer'
+    );
     for (let i = 2; i <= 5; i++) {
         container.innerHTML += `
-            <div class="question-card" id="question_block_${i}" style="display: ${i === 2 ? 'block' : 'none'};">
-                <p>คุณต้องการบันทึกข้อมูล "กิจกรรมที่ ${i}" ต่อหรือไม่?</p>
+            <div
+                class="question-card"
+                id="question_block_${i}"
+                style="display: ${i === 2 ? 'block' : 'none'}"
+            >
+                <p>
+                    คุณต้องการบันทึกข้อมูล "กิจกรรมที่ ${i}" ต่อหรือไม่?
+                </p>
                 <div class="btn-group">
-                    <button type="button" class="btn-choice yes" onclick="handleChoice(${i}, true)">ใช่ (ทำกิจกรรมนี้)</button>
-                    <button type="button" class="btn-choice no" onclick="handleChoice(${i}, false)">ไม่ใช่ / ไม่มีแล้ว (ไปหน้าสรุป)</button>
+                    <button
+                        type="button"
+                        class="btn-choice yes"
+                        onclick="handleChoice(${i}, true)"
+                    >
+                        ใช่ (ทำกิจกรรมนี้)
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-choice no"
+                        onclick="handleChoice(${i}, false)"
+                    >
+                        ไม่ใช่ / ไม่มีแล้ว (ไปหน้าสรุป)
+                    </button>
                 </div>
             </div>
-
-            <div class="card" id="card_act${i}" style="display: none;">
-                <div class="card-title">กิจกรรมที่ ${i}</div>
+            <div
+                class="card"
+                id="card_act${i}"
+                style="display: none"
+            >
+                <div class="card-title">
+                    กิจกรรมที่ ${i}
+                </div>
                 <div class="grid-3">
                     <div class="form-group">
                         <label>ชื่อกิจกรรม</label>
-                        <input type="text" name="act${i}_name">
+                        <input
+                            type="text"
+                            name="act${i}_name"
+                        >
                     </div>
                     <div class="form-group">
-                        <label>วันที่ปฏิบัติ (เลือกเป็น พ.ศ.)</label>
-                        <input type="date" name="act${i}_date">
+                        <label>
+                            วันที่ปฏิบัติ
+                        </label>
+                        <input
+                            type="date"
+                            name="act${i}_date"
+                        >
                     </div>
                     <div class="form-group">
-                        <label>จำนวนเวลาที่ปฏิบัติ</label>
+                        <label>
+                            จำนวนเวลาที่ปฏิบัติ
+                        </label>
                         <div class="time-inline-group">
-                            <input type="number" name="act${i}_hours" min="0" placeholder="0"> <span>ชม.</span>
-                            <input type="number" name="act${i}_minutes" min="0" max="59" placeholder="0"> <span>นาที</span>
+                            <input
+                                type="number"
+                                name="act${i}_hours"
+                                min="0"
+                                placeholder="0"
+                            >
+                            <span>ชม.</span>
+                            <input
+                                type="number"
+                                name="act${i}_minutes"
+                                min="0"
+                                max="59"
+                                placeholder="0"
+                            >
+                            <span>นาที</span>
                         </div>
                     </div>
                 </div>
                 <div class="form-group">
                     <label>สถานที่</label>
-                    <input type="text" name="act${i}_location">
+                    <input
+                        type="text"
+                        name="act${i}_location"
+                    >
                 </div>
                 <div class="form-group">
                     <label>รายละเอียด</label>
-                    <textarea name="act${i}_detail"></textarea>
+                    <textarea
+                        name="act${i}_detail"
+                    ></textarea>
                 </div>
                 <div class="grid-2">
                     <div class="form-group">
-                        <label>📸 อัปโหลดรูปภาพ (ก่อนทำกิจกรรม)</label>
-                        <input type="file" name="act${i}_image_before" accept="image/*">
+                        <label>
+                            📸 อัปโหลดรูปภาพ (ก่อนทำกิจกรรม)
+                        </label>
+                        <input
+                            type="file"
+                            name="act${i}_image_before"
+                            accept="image/*,.heic,.heif"
+                        >
+                        <div class="upload-note">
+                            รองรับ JPG, PNG และรูปจาก iPhone (HEIC/HEIF)
+                        </div>
                     </div>
                     <div class="form-group">
-                        <label>📸 อัปโหลดรูปภาพ (หลังทำกิจกรรม)</label>
-                        <input type="file" name="act${i}_image_after" accept="image/*">
+                        <label>
+                            📸 อัปโหลดรูปภาพ (หลังทำกิจกรรม)
+                        </label>
+                        <input
+                            type="file"
+                            name="act${i}_image_after"
+                            accept="image/*,.heic,.heif"
+                        >
+                        <div class="upload-note">
+                            ระบบจะย่อและบีบอัดรูปให้อัตโนมัติ
+                        </div>
                     </div>
                 </div>
             </div>
@@ -326,13 +402,19 @@
     }
 
     function handleChoice(actNum, wantsNext) {
-        document.getElementById(`question_block_${actNum}`).style.display = 'none';
+        document.getElementById(
+            `question_block_${actNum}`
+        ).style.display = 'none';
         if (wantsNext) {
-            const actCard = document.getElementById(`card_act${actNum}`);
-            actCard.style.display = 'block';
+            const card = document.getElementById(
+                `card_act${actNum}`
+            );
+            card.style.display = 'block';
             toggleRequired(actNum, true);
             if (actNum < 5) {
-                document.getElementById(`question_block_${actNum + 1}`).style.display = 'block';
+                document.getElementById(
+                    `question_block_${actNum + 1}`
+                ).style.display = 'block';
             } else {
                 showSummarySection();
             }
@@ -340,154 +422,673 @@
             showSummarySection();
         }
     }
-
     function showSummarySection() {
-        const summary = document.getElementById('summarySection');
-        summary.style.display = 'block';
-        summary.querySelectorAll('textarea').forEach(txt => {
-            if(txt.name !== 'problem' && txt.name !== 'solution') txt.required = true;
-        });
-        summary.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function toggleRequired(actNum, status) {
-        const card = document.getElementById(`card_act${actNum}`);
-        card.querySelectorAll('input, textarea').forEach(input => {
-            input.required = status;
-        });
-    }
-
-    // ฟังก์ชันอัจฉริยะแบบใหม่: ย่อขนาดภาพให้ความกว้างและสูงไม่เกิน 1000px และบีบอัดไฟล์เหลือ 100-200 KB
-    const resizeAndCompressImage = (file) => new Promise((resolve) => {
-        if (!file) { resolve(null); return; }
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (event) => {
-            const img = new Image();
-            img.src = event.target.result;
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                let width = img.width;
-                let height = img.height;
-                
-                // ตั้งค่าจำกัดขนาดภาพไม่เกิน 1000px ตามสเกลสัดส่วนเดิม
-                const MAX_WIDTH = 1000; 
-                const MAX_HEIGHT = 1000;
-
-                if (width > height) {
-                    if (width > MAX_WIDTH) {
-                        height = Math.round((height * MAX_WIDTH) / width);
-                        width = MAX_WIDTH;
-                    }
-                } else {
-                    if (height > MAX_HEIGHT) {
-                        width = Math.round((width * MAX_HEIGHT) / height);
-                        height = MAX_HEIGHT;
-                    }
+        const summarySection =
+            document.getElementById('summarySection');
+        summarySection.style.display = 'block';
+        summarySection
+            .querySelectorAll('textarea')
+            .forEach(textarea => {
+                if (
+                    textarea.name !== 'problem' &&
+                    textarea.name !== 'solution'
+                ) {
+                    textarea.required = true;
                 }
-                
+            });
+        summarySection.scrollIntoView({
+            behavior: 'smooth'
+        });
+    }
+    function toggleRequired(actNum, status) {
+        document
+            .getElementById(`card_act${actNum}`)
+            .querySelectorAll('input, textarea')
+            .forEach(input => {
+                input.required = status;
+            });
+    }
+    function setStatus(type, message) {
+        const box =
+            document.getElementById('statusBox');
+        box.className = 'status-box ' + type;
+        box.textContent = message;
+        box.style.display = 'block';
+    }
+    function clearStatus() {
+        const box =
+            document.getElementById('statusBox');
+        box.className = 'status-box';
+        box.textContent = '';
+        box.style.display = 'none';
+    }
+    function sleep(ms) {
+        return new Promise(resolve => {
+            setTimeout(resolve, ms);
+        });
+    }
+    function isHeic(file) {
+        const name =
+            (file?.name || '').toLowerCase();
+        const type =
+            (file?.type || '').toLowerCase();
+        return (
+            ['.heic', '.heif'].some(ext =>
+                name.endsWith(ext)
+            ) ||
+            type.includes('heic') ||
+            type.includes('heif')
+        );
+    }
+    async function loadHeicConverter() {
+        if (window.heic2any) {
+            return window.heic2any;
+        }
+        await new Promise((resolve, reject) => {
+            const script =
+                document.createElement('script');
+            script.src =
+                'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+            script.onload = resolve;
+            script.onerror = () => {
+                reject(
+                    new Error(
+                        'โหลดตัวแปลงรูป iPhone ไม่สำเร็จ'
+                    )
+                );
+            };
+            document.head.appendChild(script);
+        });
+        return window.heic2any;
+    }
+    async function normalizeImageFile(file) {
+        if (!file) {
+            return null;
+        }
+        if (
+            !file.type.startsWith('image/') &&
+            !isHeic(file)
+        ) {
+            throw new Error(
+                `ไฟล์ "${file.name}" ไม่ใช่ไฟล์รูปภาพที่รองรับ`
+            );
+        }
+        // แปลง HEIC / HEIF → JPG
+        if (isHeic(file)) {
+            const convert =
+                await loadHeicConverter();
+            const result = await convert({
+                blob: file,
+                type: 'image/jpeg',
+                quality: 0.9
+            });
+            const blob =
+                Array.isArray(result)
+                    ? result[0]
+                    : result;
+            return new File(
+                [blob],
+                file.name.replace(
+                    /\.(heic|heif)$/i,
+                    '.jpg'
+                ),
+                {
+                    type: 'image/jpeg',
+                    lastModified: Date.now()
+                }
+            );
+        }
+        return file;
+    }
+    function loadImage(file) {
+        return new Promise((resolve, reject) => {
+            const url =
+                URL.createObjectURL(file);
+            const img =
+                new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                resolve(img);
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(
+                    new Error(
+                        `ไม่สามารถอ่านรูป "${file.name}" ได้ กรุณาเลือกรูป JPG/PNG ใหม่`
+                    )
+                );
+            };
+            img.src = url;
+        });
+    }
+    function canvasToBlob(canvas, quality) {
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(
+                blob => {
+                    if (blob) {
+                        resolve(blob);
+                    } else {
+                        reject(
+                            new Error(
+                                'เบราว์เซอร์ไม่สามารถสร้างไฟล์รูปภาพได้'
+                            )
+                        );
+                    }
+                },
+                'image/jpeg',
+                quality
+            );
+        });
+    }
+    async function compressImage(file) {
+        if (!file) {
+            return null;
+        }
+        const normalized =
+            await normalizeImageFile(file);
+        const img =
+            await loadImage(normalized);
+        if (
+            !img.naturalWidth ||
+            !img.naturalHeight
+        ) {
+            throw new Error(
+                `รูป "${file.name}" ไม่มีข้อมูลภาพที่ใช้งานได้`
+            );
+        }
+        let width =
+            img.naturalWidth;
+        let height =
+            img.naturalHeight;
+        // ลดขนาดภาพให้ไม่เกิน MAX_IMAGE_DIM
+        const scale =
+            Math.min(
+                1,
+                MAX_IMAGE_DIM /
+                    Math.max(width, height)
+            );
+        width =
+            Math.max(
+                1,
+                Math.round(width * scale)
+            );
+        height =
+            Math.max(
+                1,
+                Math.round(height * scale)
+            );
+        const canvas =
+            document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx =
+            canvas.getContext(
+                '2d',
+                { alpha: false }
+            );
+        if (!ctx) {
+            throw new Error(
+                'เบราว์เซอร์ไม่รองรับการประมวลผลรูปภาพ'
+            );
+        }
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(
+            0,
+            0,
+            width,
+            height
+        );
+        ctx.drawImage(
+            img,
+            0,
+            0,
+            width,
+            height
+        );
+        // เริ่มต้น Quality
+        let quality = 0.78;
+        let blob =
+            await canvasToBlob(
+                canvas,
+                quality
+            );
+        // ลด Quality หากไฟล์ใหญ่เกินกำหนด
+        while (
+            blob.size > MAX_IMAGE_BYTES &&
+            quality > 0.42
+        ) {
+            quality -= 0.06;
+            blob =
+                await canvasToBlob(
+                    canvas,
+                    quality
+                );
+        }
+        // หากยังใหญ่เกินไป ให้ลดขนาดภาพ
+        if (blob.size > MAX_IMAGE_BYTES) {
+            const reduce = 0.85;
+            while (
+                blob.size > MAX_IMAGE_BYTES &&
+                width > 640
+            ) {
+                width =
+                    Math.round(
+                        width * reduce
+                    );
+                height =
+                    Math.round(
+                        height * reduce
+                    );
                 canvas.width = width;
                 canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-                
-                // แปลเป็น JPEG และตั้งค่า Quality เหลือ 70% (0.70) เพื่อบีบให้ไฟล์เหลือ 100-200 KB
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.70); 
-                resolve({
-                    base64: dataUrl,
-                    type: 'image/jpeg',
-                    name: file.name.replace(/\.[^/.]+$/, "") + "_compressed.jpg"
-                });
-            };
-        };
-    });
-
-    document.getElementById('activityForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const submitBtn = document.getElementById('submitBtn');
-        const loadingText = document.getElementById('loadingText');
-        
-        submitBtn.disabled = true;
-        loadingText.style.display = 'block';
-
-        try {
-            const activities = [];
-            let totalHoursDecimalAll = 0;
-
-            for (let i = 1; i <= 5; i++) {
-                const card = document.getElementById(`card_act${i}`);
-                const isVisible = (card && card.style.display !== 'none') || i === 1;
-
-                if (isVisible) {
-                    const hrVal = parseInt(document.querySelector(`[name="act${i}_hours"]`).value) || 0;
-                    const mnVal = parseInt(document.querySelector(`[name="act${i}_minutes"]`).value) || 0;
-                    totalHoursDecimalAll += hrVal + (mnVal / 60);
-
-                    const rawDate = document.querySelector(`[name="act${i}_date"]`).value;
-                    let formattedDateThai = "-";
-                    if(rawDate) {
-                        const dateParts = rawDate.split("-");
-                        const bueYear = parseInt(dateParts[0]) + 543;
-                        formattedDateThai = `${dateParts[2]}/${dateParts[1]}/${bueYear}`;
-                    }
-
-                    const fileBefore = document.querySelector(`[name="act${i}_image_before"]`).files[0];
-                    const fileAfter = document.querySelector(`[name="act${i}_image_after"]`).files[0];
-                    const imgBeforeData = await resizeAndCompressImage(fileBefore);
-                    const imgAfterData = await resizeAndCompressImage(fileAfter);
-
-                    activities.push({
-                        name: document.querySelector(`[name="act${i}_name"]`).value,
-                        date: formattedDateThai,
-                        timeString: `${hrVal} ชม. ${mnVal} นาที`,
-                        location: document.querySelector(`[name="act${i}_location"]`).value,
-                        detail: document.querySelector(`[name="act${i}_detail"]`).value,
-                        imageBefore: imgBeforeData,
-                        imageAfter: imgAfterData
-                    });
-                } else {
-                    activities.push({ name: "", date: "", timeString: "", location: "", detail: "", imageBefore: null, imageAfter: null });
-                }
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(
+                    0,
+                    0,
+                    width,
+                    height
+                );
+                ctx.drawImage(
+                    img,
+                    0,
+                    0,
+                    width,
+                    height
+                );
+                blob =
+                    await canvasToBlob(
+                        canvas,
+                        0.5
+                    );
             }
-
-            const payload = {
-                prefix: document.querySelector('[name="prefix"]').value,
-                firstname: document.querySelector('[name="firstname"]').value,
-                lastname: document.querySelector('[name="lastname"]').value,
-                grade: document.querySelector('[name="grade"]').value,
-                number: document.querySelector('[name="number"]').value,
-                totalHoursAll: totalHoursDecimalAll.toFixed(2),
-                activities: activities,
-                summary: {
-                    expected_success: document.querySelector('[name="expected_success"]').value,
-                    result: document.querySelector('[name="result"]').value,
-                    learning: document.querySelector('[name="learning"]').value,
-                    benefit: document.querySelector('[name="benefit"]').value,
-                    problem: document.querySelector('[name="problem"]').value,
-                    solution: document.querySelector('[name="solution"]').value
-                }
-            };
-
-            // ⚠️ อย่าลืมอัปเดต URL ของ Web App ล่าสุดตรงนี้ให้ตรงกับตัวที่ Deploy เวอร์ชั่นใหม่ในขั้นตอนที่แล้วครับ
-            const CURRENT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwIYXbC8gblVLttT5PbSAQanRElmkDsOO0XsTwdyZgtG0cDa8fFxWOftX19GLYY_PnWaQ/exec';
-
-            const response = await fetch(CURRENT_WEB_APP_URL, { method: 'POST', body: JSON.stringify(payload) });
-            const result = await response.json();
-
-            if (result.status === 'success') {
-                alert('บันทึกข้อมูลเรียบร้อยแล้ว');
-                window.location.reload();
-            } else {
-                alert('เกิดข้อผิดพลาดจากระบบหลังบ้าน: ' + result.message);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('เกิดข้อผิดพลาดในการส่งข้อมูล: ' + error.message);
-        } finally {
-            submitBtn.disabled = false;
-            loadingText.style.display = 'none';
         }
-    });
+        // แปลง Blob → Base64
+        const base64 =
+            await new Promise(
+                (resolve, reject) => {
+                    const reader =
+                        new FileReader();
+                    reader.onload = () => {
+                        resolve(reader.result);
+                    };
+                    reader.onerror = () => {
+                        reject(
+                            new Error(
+                                `อ่านไฟล์รูป "${file.name}" ไม่สำเร็จ`
+                            )
+                        );
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            );
+        return {
+            base64,
+            type: 'image/jpeg',
+            name:
+                (file.name || 'image')
+                    .replace(/\.[^/.]+$/, '') +
+                '_compressed.jpg',
+            size: blob.size
+        };
+    }
+    async function withTimeout(promise, ms) {
+        const controller =
+            new AbortController();
+        const timer =
+            setTimeout(
+                () => controller.abort(),
+                ms
+            );
+        try {
+            return await promise(
+                controller.signal
+            );
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+    async function postPayload(payload) {
+        return withTimeout(
+            async signal => {
+                const response =
+                    await fetch(
+                        WEB_APP_URL,
+                        {
+                            method: 'POST',
+                            body: JSON.stringify(
+                                payload
+                            ),
+                            signal,
+                            cache: 'no-store'
+                        }
+                    );
+                const text =
+                    await response.text();
+                if (!response.ok) {
+                    throw new Error(
+                        `เซิร์ฟเวอร์ตอบกลับ HTTP ${response.status}`
+                    );
+                }
+                let result;
+                try {
+                    result =
+                        JSON.parse(text);
+                } catch (e) {
+                    const short =
+                        text
+                            .replace(
+                                /<[^>]*>/g,
+                                ' '
+                            )
+                            .replace(
+                                /\s+/g,
+                                ' '
+                            )
+                            .trim()
+                            .slice(0, 300);
+                    throw new Error(
+                        `ระบบหลังบ้านไม่ได้ส่งข้อมูลกลับมาเป็น JSON` +
+                        (
+                            short
+                                ? ` : ${short}`
+                                : ''
+                        )
+                    );
+                }
+                return result;
+            },
+            ms
+        );
+    }
+    function validateVisibleActivities() {
+        for (let i = 1; i <= 5; i++) {
+            const card =
+                document.getElementById(
+                    `card_act${i}`
+                );
+            if (
+                !card ||
+                card.style.display === 'none'
+            ) {
+                continue;
+            }
+            const fields = [
+                `act${i}_name`,
+                `act${i}_date`,
+                `act${i}_hours`,
+                `act${i}_minutes`,
+                `act${i}_location`,
+                `act${i}_detail`,
+                `act${i}_image_before`,
+                `act${i}_image_after`
+            ];
+            for (const name of fields) {
+                const element =
+                    document.querySelector(
+                        `[name="${name}"]`
+                    );
+                if (!element) {
+                    continue;
+                }
+                if (
+                    element.type === 'file' &&
+                    !element.files[0]
+                ) {
+                    throw new Error(
+                        `กรุณาเลือกรูปภาพให้ครบในกิจกรรมที่ ${i}`
+                    );
+                }
+                if (
+                    element.type !== 'file' &&
+                    !String(element.value).trim()
+                ) {
+                    throw new Error(
+                        `กรุณากรอกข้อมูลให้ครบในกิจกรรมที่ ${i}`
+                    );
+                }
+            }
+        }
+    }
+    document
+        .getElementById('activityForm')
+        .addEventListener(
+            'submit',
+            async e => {
+                e.preventDefault();
+                clearStatus();
+                // ตรวจสอบ HTML5 Validation
+                if (!e.target.checkValidity()) {
+                    e.target.reportValidity();
+                    return;
+                }
+                const btn =
+                    document.getElementById(
+                        'submitBtn'
+                    );
+                const loading =
+                    document.getElementById(
+                        'loadingText'
+                    );
+                btn.disabled = true;
+                loading.style.display = 'block';
+                try {
+                    // ตรวจสอบกิจกรรมที่แสดงอยู่
+                    validateVisibleActivities();
+                    const activities = [];
+                    let totalHours = 0;
+                    for (let i = 1; i <= 5; i++) {
+                        const card =
+                            document.getElementById(
+                                `card_act${i}`
+                            );
+                        const visible =
+                            (
+                                card &&
+                                card.style.display !== 'none'
+                            ) || i === 1;
+                        // หากไม่ได้ทำกิจกรรมนี้
+                        if (!visible) {
+                            activities.push({
+                                name: '',
+                                date: '',
+                                timeString: '',
+                                location: '',
+                                detail: '',
+                                imageBefore: null,
+                                imageAfter: null
+                            });
+                            continue;
+                        }
+                        setStatus(
+                            'info',
+                            `กำลังเตรียมรูปภาพกิจกรรมที่ ${i}...`
+                        );
+                        const hours =
+                            parseInt(
+                                document.querySelector(
+                                    `[name="act${i}_hours"]`
+                                ).value,
+                                10
+                            ) || 0;
+                        const minutes =
+                            parseInt(
+                                document.querySelector(
+                                    `[name="act${i}_minutes"]`
+                                ).value,
+                                10
+                            ) || 0;
+                        totalHours +=
+                            hours + minutes / 60;
+                        const rawDate =
+                            document.querySelector(
+                                `[name="act${i}_date"]`
+                            ).value;
+                        let date = '-';
+                        if (rawDate) {
+                            const parts =
+                                rawDate.split('-');
+                            date =
+                                `${parts[2]}/${parts[1]}/${
+                                    parseInt(parts[0], 10) + 543
+                                }`;
+                        }
+                        const before =
+                            await compressImage(
+                                document.querySelector(
+                                    `[name="act${i}_image_before"]`
+                                ).files[0]
+                            );
+                        setStatus(
+                            'info',
+                            `กำลังเตรียมรูปภาพกิจกรรมที่ ${i} (2/2)...`
+                        );
+                        const after =
+                            await compressImage(
+                                document.querySelector(
+                                    `[name="act${i}_image_after"]`
+                                ).files[0]
+                            ); 
+                        activities.push({
+                            name:
+                                document.querySelector(
+                                    `[name="act${i}_name"]`
+                                ).value,
+                            date,
+                            timeString:
+                                `${hours} ชม. ${minutes} นาที`,
+                            location:
+                                document.querySelector(
+                                    `[name="act${i}_location"]`
+                                ).value,
+                            detail:
+                                document.querySelector(
+                                    `[name="act${i}_detail"]`
+                                ).value,
+                            imageBefore: before,
+                            imageAfter: after
+                        });
+                    }
+                    const payload = {
+                        prefix:
+                            document.querySelector(
+                                '[name="prefix"]'
+                            ).value,
+                        firstname:
+                            document.querySelector(
+                                '[name="firstname"]'
+                            ).value,
+                        lastname:
+                            document.querySelector(
+                                '[name="lastname"]'
+                            ).value,
+                        grade:
+                            document.querySelector(
+                                '[name="grade"]'
+                            ).value,
+                        number:
+                            document.querySelector(
+                                '[name="number"]'
+                            ).value,
+                        totalHoursAll:
+                            totalHours.toFixed(2),
+                        activities,
+                        summary: {
+                            expected_success:
+                                document.querySelector(
+                                    '[name="expected_success"]'
+                                ).value,
+                            result:
+                                document.querySelector(
+                                    '[name="result"]'
+                                ).value,
+                            learning:
+                                document.querySelector(
+                                    '[name="learning"]'
+                                ).value,
+                            benefit:
+                                document.querySelector(
+                                    '[name="benefit"]'
+                                ).value,
+                            problem:
+                                document.querySelector(
+                                    '[name="problem"]'
+                                ).value,
+                            solution:
+                                document.querySelector(
+                                    '[name="solution"]'
+                                ).value
+                        }
+                    };
+                    setStatus(
+                        'info',
+                        'กำลังส่งข้อมูลไปยังระบบ...'
+                    );
+                    const result =
+                        await postPayload(
+                            payload
+                        );
+                    // ========================================================
+                    // SUCCESS
+                    // ========================================================
+                    if (
+                        result &&
+                        result.status === 'success'
+                    ) {
+                        setStatus(
+                            'success',
+                            '✅ บันทึกข้อมูลเรียบร้อยแล้ว\n' +
+                            'ระบบได้รับข้อมูลของคุณแล้ว'
+                        );
+                        alert(
+                            'บันทึกข้อมูลเรียบร้อยแล้ว'
+                        );
+                        window.location.reload();
+                    } else {
+                        throw new Error(
+                            result?.message ||
+                            'ระบบหลังบ้านไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง'
+                        );
+                    }
+                } catch (error) {
+                    console.error(
+                        'Submit error:',
+                        error
+                    );
+                    let message =
+                        error?.message ||
+                        'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ';
+                    // Timeout
+                    if (
+                        error?.name ===
+                        'AbortError'
+                    ) {
+                        message =
+                            'การส่งข้อมูลใช้เวลานานเกินกำหนด (45 วินาที) ' +
+                            'ระบบจึงยกเลิกการเชื่อมต่อ ' +
+                            'กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
+                    }
+                    // Network Error
+                    if (
+                        /Failed to fetch|NetworkError/i
+                            .test(message)
+                    ) {
+                        message =
+                            'ไม่สามารถเชื่อมต่อระบบได้ ' +
+                            'กรุณาตรวจสอบอินเทอร์เน็ต ';
+                    }
+                    setStatus(
+                        'error',
+                        '❌ ส่งข้อมูลไม่สำเร็จ\n' +
+                        message +
+                        '\n\n' +
+                        'กรุณาอย่าปิดหน้านี้ แล้วลองกดส่งอีกครั้ง'
+                    );
+                } finally {
+                    btn.disabled = false;
+                    loading.style.display = 'none';
+                }
+            }
+        );
 </script>
 </body>
 </html>
