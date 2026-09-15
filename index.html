@@ -276,8 +276,9 @@
         'https://script.google.com/macros/s/AKfycbwIYXbC8gblVLttT5PbSAQanRElmkDsOO0XsTwdyZgtG0cDa8fFxWOftX19GLYY_PnWaQ/exec';
 
     const MAX_IMAGE_DIM = 1280;
-    const MAX_IMAGE_BYTES = 280 * 1024;
-    const FETCH_TIMEOUT = 45000;
+    const MAX_IMAGE_BYTES = 220 * 1024;
+    const MAX_SOURCE_IMAGE_BYTES = 30 * 1024 * 1024;
+    const FETCH_TIMEOUT = 70000;
     const container = document.getElementById(
         'dynamicActivitiesContainer'
     );
@@ -481,34 +482,51 @@
         );
     }
     async function loadHeicConverter() {
-        if (window.heic2any) {
-            return window.heic2any;
-        }
+        if (window.heic2any) return window.heic2any;
+
         await new Promise((resolve, reject) => {
-            const script =
-                document.createElement('script');
+            const script = document.createElement('script');
+            const timer = setTimeout(() => {
+                script.remove();
+                reject(new Error('โหลดตัวแปลงรูปใช้เวลานานเกินไป'));
+            }, 20000);
+
             script.src =
                 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-            script.onload = resolve;
+            script.async = true;
+            script.onload = () => {
+                clearTimeout(timer);
+                resolve();
+            };
             script.onerror = () => {
-                reject(
-                    new Error(
-                        'โหลดตัวแปลงรูป iPhone ไม่สำเร็จ'
-                    )
-                );
+                clearTimeout(timer);
+                reject(new Error(
+                    'ไม่สามารถโหลดตัวแปลงรูปได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'
+                ));
             };
             document.head.appendChild(script);
         });
+
+        if (!window.heic2any) {
+            throw new Error('ตัวแปลงรูปไม่พร้อมใช้งาน');
+        }
         return window.heic2any;
     }
     async function normalizeImageFile(file) {
-        if (!file) {
-            return null;
+       if (!file) return null;
+
+        if (file.size > MAX_SOURCE_IMAGE_BYTES) {
+            throw new Error(
+                `รูป "${file.name}" มีขนาดใหญ่เกิน 30 MB กรุณาเลือกรูปที่มีขนาดเล็กลง`
+            );
         }
-        if (
-            !file.type.startsWith('image/') &&
-            !isHeic(file)
-        ) {
+
+        const name = (file.name || '').toLowerCase();
+        const isCommonImage =
+            file.type.startsWith('image/') ||
+            /\.(jpg|jpeg|png|webp|gif)$/i.test(name);
+
+        if (!isCommonImage && !isHeic(file)) {
             throw new Error(
                 `ไฟล์ "${file.name}" ไม่ใช่ไฟล์รูปภาพที่รองรับ`
             );
@@ -520,24 +538,24 @@
             const result = await convert({
                 blob: file,
                 type: 'image/jpeg',
-                quality: 0.9
+                quality: 0.88
             });
-            const blob =
-                Array.isArray(result)
-                    ? result[0]
-                    : result;
+            const blob = Array.isArray(result) ? result[0] : result;
+
+            if (!blob || !blob.size) {
+                throw new Error(`ไม่สามารถแปลงรูป "${file.name}" ได้`);
+            }
+
             return new File(
                 [blob],
-                file.name.replace(
-                    /\.(heic|heif)$/i,
-                    '.jpg'
-                ),
+                file.name.replace(/\.(heic|heif)$/i, '.jpg'),
                 {
                     type: 'image/jpeg',
                     lastModified: Date.now()
                 }
             );
         }
+
         return file;
     }
     function loadImage(file) {
@@ -731,18 +749,14 @@
             size: blob.size
         };
     }
-    async function withTimeout(promise, ms) {
-        const controller =
-            new AbortController();
-        const timer =
-            setTimeout(
-                () => controller.abort(),
-                ms
-            );
+    async function withTimeout(task, timeoutMs = FETCH_TIMEOUT) {
+        const controller = new AbortController();
+        const timer = setTimeout(
+            () => controller.abort(),
+            timeoutMs
+        );
         try {
-            return await promise(
-                controller.signal
-            );
+            return await task(controller.signal);
         } finally {
             clearTimeout(timer);
         }
@@ -797,7 +811,7 @@
                 }
                 return result;
             },
-            ms
+            FETCH_TIMEOUT
         );
     }
     function validateVisibleActivities() {
@@ -1019,9 +1033,16 @@
                                 ).value
                         }
                     };
+                    // ตรวจสอบขนาด payload หลังแปลง Base64 เพื่อหลีกเลี่ยงการส่งข้อมูลขนาดใหญ่เกินไป
+                    const payloadBytes = new Blob([JSON.stringify(payload)]).size;
+                    if (payloadBytes > 4.5 * 1024 * 1024) {
+                        throw new Error(
+                            'ข้อมูลรูปภาพรวมมีขนาดใหญ่เกินไป กรุณาใช้รูปที่มีขนาดเล็กลง'
+                        );
+                    }
                     setStatus(
                         'info',
-                        'กำลังส่งข้อมูลไปยังระบบ...'
+                        `กำลังส่งข้อมูลไปยังระบบ... (${Math.ceil(payloadBytes / 1024)} KB)`
                     );
                     const result =
                         await postPayload(
@@ -1046,7 +1067,7 @@
                     } else {
                         throw new Error(
                             result?.message ||
-                            'ระบบหลังบ้านไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง'
+                            'ระบบไม่สามารถบันทึกข้อมูลได้ กรุณาลดขนาดภาพและลองใหม่อีกครั้ง'
                         );
                     }
                 } catch (error) {
@@ -1063,7 +1084,7 @@
                         'AbortError'
                     ) {
                         message =
-                            'การส่งข้อมูลใช้เวลานานเกินกำหนด (45 วินาที) ' +
+                            'การส่งข้อมูลใช้เวลานานเกินกำหนด (1 นาที) ' +
                             'ระบบจึงยกเลิกการเชื่อมต่อ ' +
                             'กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
                     }
