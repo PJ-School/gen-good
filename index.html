@@ -537,7 +537,7 @@
                 await loadHeicConverter();
             const result = await convert({
                 blob: file,
-                type: 'image/jpeg',
+                totype: 'image/jpeg',
                 quality: 0.88
             });
             const blob = Array.isArray(result) ? result[0] : result;
